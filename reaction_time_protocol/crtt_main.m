@@ -9,9 +9,10 @@ clc;
 clear all;
 close all;
 
-Info=inputdlg({'Path to save documents:','Name:'},'Input',1, {'C:\Users\','teste'});
-name=strcat(Info{2},'.mat');
-path=strcat(Info{1},'\');
+idprop = inputdlg({'Subject ID:','Test Instance:'});
+name=sprintf('ID%s_pt%s.mat',idprop{1},idprop{2}); 
+%path=strcat(Info{1},'\');
+path = 'C:\Users\federico.cala\Documents\AI4RealNet\human-assessment-model\raw datasets\crtt raw\';
 nr_set=1;
 
 Screen('Close'); sca;
@@ -22,7 +23,7 @@ Screen('Preference','VisualDebugLevel',0);
 KbName('UnifyKeyNames');
 HideCursor;
 
-screenNum=0;
+screenNum=0; %0 for one screen only, 2 for selecting only the second screen (e.g., HDMI-connected monitor)
 flipSpd=1; % a flip every 13 frames
 [wPtr,rect]=Screen('OpenWindow',screenNum);
 monitorFlipInterval=Screen('GetFlipInterval', wPtr);
@@ -460,47 +461,10 @@ while i<3 %Three blocks to save data along the way in order not to loose too muc
     end
 end
 
-%Casting to double the values saved in single cells for better handling
-for i = 1:length(respostas)
-    tempos_resp{1,i}=cell2mat(tempos_resp{1,i});
-    respostas{1,i}=str2double(string(respostas{1,i}));
-    respostas_corr{1,i} = str2num(respostas_corr{1,i});
-end
-
 Screen('CloseAll');
 ShowCursor
 
-% In case there is a discrepancy between the size of respostas/tempos_resp
-% and the other ground truth variables (e.g., because answers missed
-% occurred between two consecutive blocks), the following for cycle corrects for it
-
-for i = 1:length(respostas)
-    for j = 1:length(tempos_estim{i})
-        if length(tempos_estim{i}(1:j))>length(respostas{i})
-            respostas{i}(end+1) = 0;
-            tempos_resp{i}(end+1) = -1;
-        end
-    end
-end
-
-clearvars -except instantes_int respostas respostas_corr sequencia tempos_estim tempos_resp
+clearvars -except instantes_int respostas respostas_corr sequencia tempos_estim tempos_resp path name
 save(strcat(path,name),'respostas','respostas_corr','sequencia','tempos_resp', 'instantes_int', 'tempos_estim')
 
-%% RE-ORGANISATION
-% Two .mat files are created for CRTT1 and CRTT2 that must be concatenated,
-% then the size of each is computed in order to understand the boundaries
-% of the separate trials.
-
-crtt1 = importdata('teste2.mat'); 
-crtt2 = importdata('teste1.mat');
-
-sizeT1 = length([crtt1.instantes_int{:}]); sizeT2 = length([crtt2.instantes_int{:}]);
-
-instantes_int = [crtt1.instantes_int{:}, crtt2.instantes_int{:}]; 
-respostas = [crtt1.respostas{:}, crtt2.respostas{:}]; 
-respostas_corr = [crtt1.respostas_corr{:}, crtt2.respostas_corr{:}];
-sequencia = [crtt1.sequencia{:}, crtt2.sequencia{:}];
-tempos_estim = [crtt1.tempos_estim{:}, crtt2.tempos_estim{:}];
-tempos_resp = [crtt1.tempos_resp{:}, crtt2.tempos_resp{:}];
-
-save('Teste_A','instantes_int','respostas','respostas_corr','sequencia','tempos_estim','tempos_resp','sizeT1','sizeT2')
+% RIGHT AFTER THE CODE USE CRTT_REORG TO CORRECT THE DATA!
